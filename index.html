@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>튜링머신 테스트카드 검색기</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Fonts: Pretendard & JetBrains Mono -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            paper: '#F7F7F5',
+            card: '#FFFFFF',
+            emeraldPunch: '#14452F',
+            emeraldLight: '#E8F3EE',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Punch-Card & Box Art Aesthetic Styles */
+    body {
+      background-color: #EFECE6;
+      font-family: 'Pretendard', sans-serif;
+      color: #1C1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      background-color: #F7F7F5;
+      background-image: 
+        radial-gradient(#D6D3CD 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Punch hole visual motif inspired by Turing Machine cover */
+    .punch-hole-dark {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      background-color: #14452F;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+    }
+
+    .punch-hole-light {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      background-color: #EAE8E3;
+      border: 1px solid #D4D1C9;
+      box-shadow: inset 0 1.5px 2px rgba(0,0,0,0.12);
+    }
+
+    /* Hide number input spin buttons */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth transitions */
+    .fade-in {
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6">
+
+  <!-- Main Mobile Container (Max 480px centered) -->
+  <div class="app-shell w-full max-w-[480px] min-h-screen sm:min-h-[820px] sm:rounded-[28px] sm:shadow-2xl sm:border sm:border-stone-300/80 flex flex-col justify-between relative overflow-hidden">
+    
+    <!-- Top Header: Turing Machine Box Art Inspired -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-stone-200/90 px-5 pt-5 pb-4 sticky top-0 z-20">
+      <!-- Decorative Punch Holes Row -->
+      <div class="flex items-center justify-between mb-2.5 opacity-80" aria-hidden="true">
+        <div class="flex items-center gap-2.5">
+          <span class="punch-hole-light"></span>
+          <span class="punch-hole-dark"></span>
+          <span class="punch-hole-light"></span>
+        </div>
+        <span class="text-[10px] font-mono tracking-widest uppercase text-stone-400 font-semibold">VERIFICATION CARD INDEX</span>
+        <div class="flex items-center gap-2.5">
+          <span class="punch-hole-dark"></span>
+          <span class="punch-hole-light"></span>
+          <span class="punch-hole-dark"></span>
+        </div>
+      </div>
+
+      <!-- Title & Subtitle -->
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-mono font-extrabold text-xl tracking-tight text-[#14452F] leading-none">
+              TURING MACHINE
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold bg-[#14452F] text-white rounded-md">
+              튜링머신
+            </span>
+          </div>
+          <p class="text-xs text-stone-500 mt-1 font-medium">
+            검증기 테스트카드 빠른 조회 도우미
+          </p>
+        </div>
+
+        <!-- Quick All-Cards Reference Button -->
+        <button 
+          type="button"
+          id="openAllDataBtn"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200/80 active:scale-95 text-stone-700 text-xs font-semibold transition"
+          title="전체 94개 세트 목록 보기"
+        >
+          <svg class="w-3.5 h-3.5 text-[#14452F]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span>전체목록</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 max-w-[90vw]">
+      <div id="toastContent" class="bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+        <span id="toastText">알림 메시지</span>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 px-4 py-5 flex flex-col">
+      
+      <!-- ========================================== -->
+      <!-- SCREEN 1: SEARCH SETUP (검색 설정 화면)     -->
+      <!-- ========================================== -->
+      <section id="searchScreen" class="fade-in flex-1 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          
+          <!-- Step 1: 검증기 수 선택 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200/80">
+            <div class="flex items-center justify-between mb-3">
+              <label class="text-sm font-bold text-stone-800 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-md bg-[#14452F] text-white font-mono text-xs flex items-center justify-center font-bold">1</span>
+                검증기 수 선택
+              </label>
+              <span class="text-xs text-stone-400 font-medium">A ~ <span id="maxVerifierLetter">D</span></span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5" id="verifierCountGroup">
+              <button type="button" data-count="4" class="count-btn py-3 rounded-xl font-bold text-sm border-2 transition-all active:scale-95 bg-[#14452F] text-white border-[#14452F] shadow-sm">
+                4개
+              </button>
+              <button type="button" data-count="5" class="count-btn py-3 rounded-xl font-bold text-sm border-2 transition-all active:scale-95 bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300">
+                5개
+              </button>
+              <button type="button" data-count="6" class="count-btn py-3 rounded-xl font-bold text-sm border-2 transition-all active:scale-95 bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300">
+                6개
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: 기준 색상 선택 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200/80">
+            <div class="flex items-center justify-between mb-3">
+              <label class="text-sm font-bold text-stone-800 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-md bg-[#14452F] text-white font-mono text-xs flex items-center justify-center font-bold">2</span>
+                입력할 카드 색상 선택
+              </label>
+              <span id="selectedColorBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-600">
+                파랑색 기준
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5" id="colorSelectorGroup">
+              <!-- Green -->
+              <button type="button" data-color="green" class="color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-stone-200 bg-stone-50/70 transition-all active:scale-95">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-md bg-emerald-600 shadow-inner"></span>
+                  <span class="font-bold text-sm text-stone-700">초록색</span>
+                </span>
+                <svg class="check-icon w-4 h-4 text-emerald-600 opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+
+              <!-- Purple -->
+              <button type="button" data-color="purple" class="color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-stone-200 bg-stone-50/70 transition-all active:scale-95">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-md bg-purple-600 shadow-inner"></span>
+                  <span class="font-bold text-sm text-stone-700">보라색</span>
+                </span>
+                <svg class="check-icon w-4 h-4 text-purple-600 opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+
+              <!-- Blue (Default Selected) -->
+              <button type="button" data-color="blue" class="color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition-all active:scale-95">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-md bg-blue-600 shadow-inner"></span>
+                  <span class="font-bold text-sm text-blue-900">파랑색</span>
+                </span>
+                <svg class="check-icon w-4 h-4 text-blue-600 opacity-100 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+
+              <!-- Yellow -->
+              <button type="button" data-color="yellow" class="color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-stone-200 bg-stone-50/70 transition-all active:scale-95">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-md bg-amber-500 shadow-inner"></span>
+                  <span class="font-bold text-sm text-stone-700">노랑색</span>
+                </span>
+                <svg class="check-icon w-4 h-4 text-amber-600 opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: 검증기 번호 입력 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200/80">
+            <div class="flex items-center justify-between mb-3">
+              <label class="text-sm font-bold text-stone-800 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-md bg-[#14452F] text-white font-mono text-xs flex items-center justify-center font-bold">3</span>
+                테스트카드 번호 입력
+              </label>
+              <button type="button" id="fillExampleBtn" class="text-[11px] font-semibold text-stone-500 hover:text-[#14452F] underline underline-offset-2 transition">
+                예시 자동입력
+              </button>
+            </div>
+
+            <!-- Dynamic Inputs Container -->
+            <div id="inputsGrid" class="grid grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
+
+            <p class="text-[11px] text-stone-400 mt-3 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 shrink-0 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>3자리 숫자를 입력하면 다음 검증기 칸으로 자동 이동합니다.</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Action Buttons -->
+        <div class="pt-2 flex gap-2.5">
+          <button 
+            type="button" 
+            id="resetInputsBtn"
+            class="px-4 py-4 rounded-2xl bg-white border border-stone-300 text-stone-600 font-bold text-sm hover:bg-stone-100 active:scale-95 transition shrink-0"
+          >
+            초기화
+          </button>
+          <button 
+            type="button" 
+            id="findCardsBtn"
+            class="flex-1 py-4 px-5 rounded-2xl bg-[#14452F] hover:bg-[#0f3624] text-white font-bold text-base shadow-lg shadow-emerald-950/20 active:scale-[0.98] transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span>테스트카드 찾기</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SCREEN 2: RESULTS VIEW (검색 결과 화면)     -->
+      <!-- ========================================== -->
+      <section id="resultsScreen" class="hidden fade-in flex-1 flex flex-col justify-between space-y-4">
+        <div class="space-y-3.5">
+          <!-- Top Navigation & Search Context Bar -->
+          <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-2xl border border-stone-200/90 shadow-sm">
+            <button 
+              type="button" 
+              id="backToSearchBtn"
+              class="flex items-center gap-1.5 text-sm font-bold text-[#14452F] hover:bg-emerald-50 px-2.5 py-1.5 rounded-xl transition active:scale-95"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>다시 검색</span>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-stone-400 font-medium">기준:</span>
+              <span id="resultColorSummary" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">
+                파랑색 (4개)
+              </span>
+            </div>
+          </div>
+
+          <!-- Helper Caption -->
+          <div class="px-1 flex items-center justify-between text-xs text-stone-500">
+            <span>강조된 <strong class="text-emerald-700 font-bold">초록색 카드</strong>와 연결된 세트를 한눈에 확인하세요</span>
+            <span id="foundCountSummary" class="font-mono font-semibold text-stone-600"></span>
+          </div>
+
+          <!-- Prominent Green Cards Overview Strip at Top of Results -->
+          <div id="greenOverviewBox" class="bg-white rounded-2xl p-3.5 border border-emerald-200/90 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#14452F]"></span>
+                <span class="text-xs font-extrabold text-[#14452F]">찾은 초록색 카드 한눈에 보기</span>
+              </div>
+              <span class="text-[10px] font-medium text-stone-400">탭하여 세트 위치로 이동</span>
+            </div>
+            <div id="greenOverviewBadges" class="flex flex-wrap gap-2">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Result Cards Container -->
+          <div id="resultsContainer" class="space-y-3">
+            <!-- Dynamically injected result cards -->
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar in Results -->
+        <div class="pt-3 flex gap-2.5">
+          <button 
+            type="button" 
+            id="copyResultsBtn"
+            class="flex-1 py-3.5 px-4 rounded-2xl bg-white border-2 border-[#14452F] text-[#14452F] font-bold text-sm hover:bg-emerald-50 active:scale-95 transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>결과 텍스트 복사</span>
+          </button>
+          <button 
+            type="button" 
+            id="bottomBackBtn"
+            class="py-3.5 px-5 rounded-2xl bg-[#14452F] text-white font-bold text-sm hover:bg-[#0f3624] active:scale-95 transition"
+          >
+            새 검색
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer with Creator Credit -->
+    <footer class="px-5 py-3.5 border-t border-stone-200/80 bg-white/70 text-center">
+      <div class="flex items-center justify-between text-[11px] text-stone-400">
+        <span class="font-mono">TOTAL 94 SETS</span>
+        <span class="font-semibold text-stone-500">제작자 천상민</span>
+      </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL: ALL CARDS REFERENCE (전체 목록 모달)  -->
+    <!-- ========================================== -->
+    <div id="allDataModal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-[#F7F7F5] w-full max-w-[480px] h-[85vh] sm:h-[750px] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden fade-in">
+        <!-- Modal Header -->
+        <div class="bg-white px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-base text-stone-900">전체 테스트카드 세트 목록</h2>
+            <p class="text-xs text-stone-500">숫자를 입력해 빠르게 필터링할 수 있습니다 (총 94세트)</p>
+          </div>
+          <button type="button" id="closeAllDataBtn" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Quick Filter Search -->
+        <div class="p-3 bg-white border-b border-stone-200">
+          <div class="relative">
+            <input 
+              type="text" 
+              id="modalFilterInput" 
+              inputmode="numeric"
+              placeholder="찾을 숫자 3자리 입력 (예: 416)..." 
+              class="w-full pl-9 pr-4 py-2.5 bg-stone-100 rounded-xl text-sm font-mono font-bold text-stone-800 placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14452F]"
+            />
+            <svg class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Table Column Headers -->
+        <div class="grid grid-cols-4 gap-2 px-4 py-2 bg-stone-200/70 text-[11px] font-bold text-center">
+          <span class="text-emerald-800">초록색</span>
+          <span class="text-purple-800">보라색</span>
+          <span class="text-blue-800">파랑색</span>
+          <span class="text-amber-800">노랑색</span>
+        </div>
+
+        <!-- Scrollable List -->
+        <div id="allDataList" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Application Logic & Complete Dataset -->
+  <script>
+    /**
+     * Turing Machine Verification Card Sets Dataset
+     * Cleaned & deduplicated (94 unique valid sets from user's specification)
+     */
+    const CARD_SETS = [
+      { green: 293, purple: 718, blue: 296, yellow: 720 },
+      { green: 286, purple: 725, blue: 288, yellow: 729 },
+      { green: 280, purple: 733, blue: 282, yellow: 726 },
+      { green: 274, purple: 738, blue: 278, yellow: 740 },
+      { green: 267, purple: 742, blue: 270, yellow: 744 },
+      { green: 261, purple: 747, blue: 264, yellow: 750 },
+      { green: 253, purple: 754, blue: 256, yellow: 757 },
+      { green: 244, purple: 759, blue: 251, yellow: 765 },
+      { green: 233, purple: 767, blue: 237, yellow: 770 },
+      { green: 227, purple: 773, blue: 231, yellow: 776 },
+      { green: 220, purple: 779, blue: 223, yellow: 781 },
+      { green: 215, purple: 783, blue: 217, yellow: 786 },
+      { green: 206, purple: 790, blue: 212, yellow: 793 },
+      { green: 201, purple: 796, blue: 204, yellow: 798 },
+      { green: 381, purple: 633, blue: 385, yellow: 635 },
+      { green: 346, purple: 662, blue: 348, yellow: 664 },
+      { green: 350, purple: 656, blue: 353, yellow: 658 },
+      { green: 356, purple: 651, blue: 358, yellow: 653 },
+      { green: 360, purple: 647, blue: 365, yellow: 649 },
+      { green: 370, purple: 641, blue: 373, yellow: 645 },
+      { green: 376, purple: 637, blue: 378, yellow: 639 },
+      { green: 396, purple: 615, blue: 401, yellow: 617 },
+      { green: 387, purple: 629, blue: 390, yellow: 631 },
+      { green: 392, purple: 621, blue: 394, yellow: 627 },
+      { green: 339, purple: 667, blue: 341, yellow: 699 },
+      { green: 334, purple: 673, blue: 337, yellow: 680 },
+      { green: 329, purple: 684, blue: 331, yellow: 687 },
+      { green: 322, purple: 690, blue: 325, yellow: 694 },
+      { green: 440, purple: 579, blue: 442, yellow: 581 },
+      { green: 434, purple: 585, blue: 437, yellow: 587 },
+      { green: 429, purple: 589, blue: 432, yellow: 591 },
+      { green: 419, purple: 593, blue: 423, yellow: 595 },
+      { green: 413, purple: 597, blue: 416, yellow: 599 },
+      { green: 462, purple: 562, blue: 464, yellow: 564 },
+      { green: 302, purple: 710, blue: 304, yellow: 715 },
+      { green: 309, purple: 704, blue: 312, yellow: 708 },
+      { green: 315, purple: 696, blue: 317, yellow: 669 },
+      { green: 403, purple: 610, blue: 405, yellow: 613 },
+      { green: 407, purple: 605, blue: 410, yellow: 608 },
+      { green: 497, purple: 518, blue: 499, yellow: 523 },
+      { green: 491, purple: 527, blue: 495, yellow: 530 },
+      { green: 485, purple: 533, blue: 487, yellow: 536 },
+      { green: 481, purple: 540, blue: 483, yellow: 543 },
+      { green: 475, purple: 547, blue: 479, yellow: 550 },
+      { green: 470, purple: 553, blue: 472, yellow: 558 },
+      { green: 455, purple: 567, blue: 459, yellow: 571 },
+      { green: 447, purple: 573, blue: 453, yellow: 577 },
+      { green: 551, purple: 471, blue: 557, yellow: 474 },
+      { green: 546, purple: 476, blue: 549, yellow: 480 },
+      { green: 537, purple: 482, blue: 541, yellow: 484 },
+      { green: 525, purple: 492, blue: 528, yellow: 496 },
+      { green: 596, purple: 414, blue: 598, yellow: 418 },
+      { green: 592, purple: 421, blue: 594, yellow: 424 },
+      { green: 588, purple: 430, blue: 590, yellow: 433 },
+      { green: 582, purple: 435, blue: 586, yellow: 439 },
+      { green: 503, purple: 509, blue: 505, yellow: 515 },
+      { green: 507, purple: 504, blue: 514, yellow: 506 },
+      { green: 560, purple: 463, blue: 563, yellow: 469 },
+      { green: 566, purple: 458, blue: 568, yellow: 461 },
+      { green: 572, purple: 449, blue: 576, yellow: 454 },
+      { green: 578, purple: 441, blue: 580, yellow: 445 },
+      { green: 516, purple: 498, blue: 520, yellow: 502 },
+      { green: 532, purple: 486, blue: 534, yellow: 490 },
+      { green: 654, purple: 352, blue: 657, yellow: 355 },
+      { green: 661, purple: 347, blue: 663, yellow: 349 },
+      { green: 640, purple: 372, blue: 643, yellow: 374 },
+      { green: 636, purple: 377, blue: 638, yellow: 379 },
+      { green: 609, purple: 404, blue: 611, yellow: 406 },
+      { green: 604, purple: 409, blue: 606, yellow: 412 },
+      { green: 614, purple: 399, blue: 616, yellow: 402 },
+      { green: 695, purple: 316, blue: 697, yellow: 319 },
+      { green: 650, purple: 357, blue: 652, yellow: 359 },
+      { green: 646, purple: 362, blue: 648, yellow: 369 },
+      { green: 688, purple: 324, blue: 691, yellow: 327 },
+      { green: 681, purple: 330, blue: 686, yellow: 332 },
+      { green: 670, purple: 335, blue: 677, yellow: 338 },
+      { green: 665, purple: 340, blue: 668, yellow: 344 },
+      { green: 787, purple: 207, blue: 792, yellow: 213 },
+      { green: 782, purple: 216, blue: 785, yellow: 219 },
+      { green: 778, purple: 221, blue: 780, yellow: 224 },
+      { green: 751, purple: 255, blue: 755, yellow: 257 },
+      { green: 758, purple: 247, blue: 763, yellow: 252 },
+      { green: 771, purple: 228, blue: 775, yellow: 232 },
+      { green: 741, purple: 268, blue: 743, yellow: 273 },
+      { green: 632, purple: 382, blue: 634, yellow: 386 },
+      { green: 628, purple: 389, blue: 630, yellow: 391 },
+      { green: 618, purple: 393, blue: 625, yellow: 395 },
+      { green: 709, purple: 303, blue: 714, yellow: 308 },
+      { green: 701, purple: 311, blue: 706, yellow: 314 },
+      { green: 795, purple: 202, blue: 797, yellow: 205 },
+      { green: 766, purple: 236, blue: 769, yellow: 243 },
+      { green: 746, purple: 263, blue: 749, yellow: 266 },
+      { green: 737, purple: 277, blue: 739, yellow: 279 },
+      { green: 723, purple: 287, blue: 726, yellow: 289 },
+      { green: 717, purple: 294, blue: 719, yellow: 299 }
+    ];
+
+    // Color theme metadata configuration
+    const COLOR_META = {
+      green: {
+        label: '초록색',
+        short: '초록',
+        dotBg: 'bg-emerald-600',
+        badgeBg: 'bg-emerald-50',
+        badgeText: 'text-emerald-700',
+        borderActive: 'border-emerald-600',
+        bgActive: 'bg-emerald-50/70',
+        textActive: 'text-emerald-950',
+        ringFocus: 'focus-within:ring-emerald-600 focus-within:border-emerald-600'
+      },
+      purple: {
+        label: '보라색',
+        short: '보라',
+        dotBg: 'bg-purple-600',
+        badgeBg: 'bg-purple-50',
+        badgeText: 'text-purple-700',
+        borderActive: 'border-purple-600',
+        bgActive: 'bg-purple-50/70',
+        textActive: 'text-purple-950',
+        ringFocus: 'focus-within:ring-purple-600 focus-within:border-purple-600'
+      },
+      blue: {
+        label: '파랑색',
+        short: '파랑',
+        dotBg: 'bg-blue-600',
+        badgeBg: 'bg-blue-50',
+        badgeText: 'text-blue-700',
+        borderActive: 'border-blue-600',
+        bgActive: 'bg-blue-50/70',
+        textActive: 'text-blue-950',
+        ringFocus: 'focus-within:ring-blue-600 focus-within:border-blue-600'
+      },
+      yellow: {
+        label: '노랑색',
+        short: '노랑',
+        dotBg: 'bg-amber-500',
+        badgeBg: 'bg-amber-50',
+        badgeText: 'text-amber-700',
+        borderActive: 'border-amber-500',
+        bgActive: 'bg-amber-50/70',
+        textActive: 'text-amber-950',
+        ringFocus: 'focus-within:ring-amber-500 focus-within:border-amber-500'
+      }
+    };
+
+    const VERIFIER_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    // Application State
+    let state = {
+      verifierCount: 4,
+      selectedColor: 'blue',
+      inputs: ['', '', '', '', '', ''],
+      lastResults: []
+    };
+
+    // DOM References
+    const searchScreen = document.getElementById('searchScreen');
+    const resultsScreen = document.getElementById('resultsScreen');
+    const inputsGrid = document.getElementById('inputsGrid');
+    const maxVerifierLetter = document.getElementById('maxVerifierLetter');
+    const selectedColorBadge = document.getElementById('selectedColorBadge');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultColorSummary = document.getElementById('resultColorSummary');
+    const foundCountSummary = document.getElementById('foundCountSummary');
+    const greenOverviewBox = document.getElementById('greenOverviewBox');
+    const greenOverviewBadges = document.getElementById('greenOverviewBadges');
+
+    // Toast Utility
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      text.textContent = message;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+
+    /**
+     * Render Dynamic Verifier Input Boxes (4 to 6)
+     */
+    function renderVerifierInputs() {
+      const meta = COLOR_META[state.selectedColor];
+      maxVerifierLetter.textContent = VERIFIER_LETTERS[state.verifierCount - 1];
+      inputsGrid.innerHTML = '';
+
+      for (let i = 0; i < state.verifierCount; i++) {
+        const letter = VERIFIER_LETTERS[i];
+        const val = state.inputs[i] || '';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = `relative flex items-center bg-stone-50 border-2 border-stone-200 rounded-xl px-3 py-2.5 transition-all ${meta.ringFocus} focus-within:bg-white focus-within:ring-2`;
+
+        wrapper.innerHTML = `
+          <div class="flex items-center gap-1.5 mr-2 shrink-0">
+            <span class="w-6 h-6 rounded-lg ${meta.dotBg} text-white font-mono font-extrabold text-xs flex items-center justify-center shadow-xs">
+              ${letter}
+            </span>
+          </div>
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="3"
+            data-index="${i}"
+            value="${val}"
+            placeholder="000"
+            aria-label="검증기 ${letter} 번호"
+            class="verifier-input w-full bg-transparent font-mono font-extrabold text-xl text-stone-900 placeholder:text-stone-300 focus:outline-none tracking-wider"
+          />
+          <button
+            type="button"
+            data-clear="${i}"
+            class="clear-single-btn ${val ? 'opacity-100' : 'opacity-0 pointer-events-none'} p-1 text-stone-400 hover:text-stone-700 transition"
+            aria-label="입력 지우기"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        `;
+
+        inputsGrid.appendChild(wrapper);
+      }
+
+      attachInputEvents();
+    }
+
+    /**
+     * Attach numeric filtering, auto-advance on 3 digits, and clear handlers
+     */
+    function attachInputEvents() {
+      const inputs = document.querySelectorAll('.verifier-input');
+      inputs.forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.index, 10);
+          // Keep digits only
+          const cleaned = e.target.value.replace(/\D/g, '').slice(0, 3);
+          e.target.value = cleaned;
+          state.inputs[idx] = cleaned;
+
+          // Toggle individual clear button
+          const clearBtn = e.target.parentElement.querySelector('.clear-single-btn');
+          if (cleaned.length > 0) {
+            clearBtn.classList.remove('opacity-0', 'pointer-events-none');
+            clearBtn.classList.add('opacity-100');
+          } else {
+            clearBtn.classList.add('opacity-0', 'pointer-events-none');
+            clearBtn.classList.remove('opacity-100');
+          }
+
+          // Auto-advance focus when 3 digits are entered
+          if (cleaned.length === 3 && idx + 1 < state.verifierCount) {
+            const nextInput = document.querySelector(`.verifier-input[data-index="${idx + 1}"]`);
+            if (nextInput) nextInput.focus();
+          }
+        });
+
+        // Allow Enter key to trigger search
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            executeSearch();
+          }
+        });
+      });
+
+      document.querySelectorAll('.clear-single-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.currentTarget.dataset.clear, 10);
+          state.inputs[idx] = '';
+          renderVerifierInputs();
+          const targetInput = document.querySelector(`.verifier-input[data-index="${idx}"]`);
+          if (targetInput) targetInput.focus();
+        });
+      });
+    }
+
+    /**
+     * Update Verifier Count UI
+     */
+    document.querySelectorAll('.count-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const count = parseInt(btn.dataset.count, 10);
+        state.verifierCount = count;
+
+        document.querySelectorAll('.count-btn').forEach((b) => {
+          const isSelected = parseInt(b.dataset.count, 10) === count;
+          if (isSelected) {
+            b.className = 'count-btn py-3 rounded-xl font-bold text-sm border-2 transition-all active:scale-95 bg-[#14452F] text-white border-[#14452F] shadow-sm';
+          } else {
+            b.className = 'count-btn py-3 rounded-xl font-bold text-sm border-2 transition-all active:scale-95 bg-stone-50 text-stone-600 border-stone-200 hover:border-stone-300';
+          }
+        });
+
+        renderVerifierInputs();
+      });
+    });
+
+    /**
+     * Update Selected Color UI
+     */
+    document.querySelectorAll('.color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.color;
+        state.selectedColor = color;
+        const meta = COLOR_META[color];
+
+        // Update Badge
+        selectedColorBadge.className = `text-xs font-bold px-2 py-0.5 rounded-md ${meta.badgeBg} ${meta.badgeText}`;
+        selectedColorBadge.textContent = `${meta.label} 기준`;
+
+        // Update Buttons
+        document.querySelectorAll('.color-btn').forEach((b) => {
+          const c = b.dataset.color;
+          const m = COLOR_META[c];
+          const checkIcon = b.querySelector('.check-icon');
+          const labelSpan = b.querySelector('span > span:last-child');
+
+          if (c === color) {
+            b.className = `color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 ${m.borderActive} ${m.bgActive} transition-all active:scale-95`;
+            labelSpan.className = `font-bold text-sm ${m.textActive}`;
+            checkIcon.classList.remove('opacity-0');
+            checkIcon.classList.add('opacity-100');
+          } else {
+            b.className = 'color-btn flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-stone-200 bg-stone-50/70 transition-all active:scale-95';
+            labelSpan.className = 'font-bold text-sm text-stone-700';
+            checkIcon.classList.remove('opacity-100');
+            checkIcon.classList.add('opacity-0');
+          }
+        });
+
+        renderVerifierInputs();
+      });
+    });
+
+    /**
+     * Quick Example Fill (Demonstrates user's example 416 + sample numbers in selected color)
+     */
+    document.getElementById('fillExampleBtn').addEventListener('click', () => {
+      // Pick 4~6 realistic sample sets including the user's mentioned 416 blue example
+      const sampleIndices = [32, 0, 14, 28, 47, 63]; // index 32 has blue: 416, green: 413
+      for (let i = 0; i < state.verifierCount; i++) {
+        const set = CARD_SETS[sampleIndices[i] % CARD_SETS.length];
+        state.inputs[i] = String(set[state.selectedColor]);
+      }
+      renderVerifierInputs();
+      showToast(`${COLOR_META[state.selectedColor].label} 예시 번호가 입력되었습니다`);
+    });
+
+    /**
+     * Reset All Inputs
+     */
+    document.getElementById('resetInputsBtn').addEventListener('click', () => {
+      state.inputs = ['', '', '', '', '', ''];
+      renderVerifierInputs();
+      showToast('입력창이 초기화되었습니다');
+    });
+
+    /**
+     * Execute Search & Transition to Screen 2
+     */
+    function executeSearch() {
+      const activeInputs = state.inputs.slice(0, state.verifierCount);
+      const hasAnyValue = activeInputs.some((val) => val.trim() !== '');
+
+      if (!hasAnyValue) {
+        showToast('최소 1개 이상의 카드 번호를 입력해주세요');
+        const firstInput = document.querySelector('.verifier-input[data-index="0"]');
+        if (firstInput) firstInput.focus();
+        return;
+      }
+
+      const colorKey = state.selectedColor;
+      const meta = COLOR_META[colorKey];
+
+      // Build results array
+      const results = activeInputs.map((rawVal, idx) => {
+        const letter = VERIFIER_LETTERS[idx];
+        const trimmed = rawVal.trim();
+        if (!trimmed) {
+          return { letter, query: null, status: 'empty', match: null };
+        }
+        const num = parseInt(trimmed, 10);
+        // Find matching set by selected color
+        const foundSet = CARD_SETS.find((item) => item[colorKey] === num);
+        return {
+          letter,
+          query: num,
+          status: foundSet ? 'found' : 'not_found',
+          match: foundSet || null
+        };
+      });
+
+      state.lastResults = results;
+
+      // Update Summary Header
+      resultColorSummary.className = `text-xs font-bold px-2.5 py-1 rounded-lg ${meta.badgeBg} ${meta.badgeText}`;
+      resultColorSummary.textContent = `${meta.label} 기준 · ${state.verifierCount}개`;
+
+      const foundCount = results.filter((r) => r.status === 'found').length;
+      const enteredCount = results.filter((r) => r.status !== 'empty').length;
+      foundCountSummary.textContent = `${foundCount}/${enteredCount} 일치`;
+
+      renderResultsList(results, colorKey);
+
+      // Switch screens
+      searchScreen.classList.add('hidden');
+      resultsScreen.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Render Screen 2 Result Cards
+     */
+    function renderResultsList(results, searchedColorKey) {
+      const searchedMeta = COLOR_META[searchedColorKey];
+      resultsContainer.innerHTML = '';
+      greenOverviewBadges.innerHTML = '';
+
+      // Collect found items for the top "Green Cards at a Glance" overview
+      const foundItems = results.filter((r) => r.status === 'found' && r.match);
+
+      if (foundItems.length > 0) {
+        greenOverviewBox.classList.remove('hidden');
+        greenOverviewBadges.innerHTML = foundItems.map((item) => {
+          const targetId = `result-set-${item.letter}`;
+          return `
+            <button
+              type="button"
+              data-scroll-target="${targetId}"
+              class="green-jump-btn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#14452F] hover:bg-[#0f3624] active:scale-95 text-white shadow-xs transition"
+              title="검증기 ${item.letter} 세트 카드로 이동"
+            >
+              <span class="px-1.5 py-0.5 rounded-md bg-emerald-950/70 text-emerald-200 font-mono text-[10px] font-bold">
+                ${item.letter}
+              </span>
+              <span class="text-[11px] font-bold text-emerald-100">초록</span>
+              <span class="font-mono font-extrabold text-base tracking-tight leading-none">
+                ${item.match.green}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        greenOverviewBadges.querySelectorAll('.green-jump-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetEl = document.getElementById(btn.dataset.scrollTarget);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              targetEl.classList.add('ring-2', 'ring-emerald-500');
+              setTimeout(() => {
+                targetEl.classList.remove('ring-2', 'ring-emerald-500');
+              }, 900);
+            }
+          });
+        });
+      } else {
+        greenOverviewBox.classList.add('hidden');
+      }
+
+      results.forEach((item) => {
+        const card = document.createElement('div');
+        card.id = `result-set-${item.letter}`;
+
+        if (item.status === 'empty') {
+          // Blank input state
+          card.className = 'bg-white/60 rounded-2xl p-3.5 border border-dashed border-stone-300 flex items-center justify-between';
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-stone-200 text-stone-500 font-mono font-bold text-xs flex items-center justify-center">
+                ${item.letter}
+              </span>
+              <span class="text-xs font-medium text-stone-400">번호 미입력</span>
+            </div>
+            <span class="text-[11px] font-mono text-stone-300">---</span>
+          `;
+          resultsContainer.appendChild(card);
+          return;
+        }
+
+        if (item.status === 'not_found') {
+          // Not found state
+          card.className = 'bg-white rounded-2xl p-4 border border-red-200 shadow-xs';
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg ${searchedMeta.dotBg} text-white font-mono font-extrabold text-xs flex items-center justify-center">
+                  ${item.letter}
+                </span>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold ${searchedMeta.badgeText}">${searchedMeta.label}</span>
+                    <span class="font-mono font-extrabold text-base text-stone-800">${item.query}</span>
+                  </div>
+                  <p class="text-xs text-red-600 font-semibold mt-0.5">일치하는 테스트카드 세트가 없습니다</p>
+                </div>
+              </div>
+              <span class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">미일치</span>
+            </div>
+          `;
+          resultsContainer.appendChild(card);
+          return;
+        }
+
+        // Found state: Left focal Green Card punch-card block + Right 3-column linked Purple / Blue / Yellow grid
+        const set = item.match;
+        const otherColors = ['purple', 'blue', 'yellow'];
+
+        const otherColorCellsHtml = otherColors.map((cKey) => {
+          const cMeta = COLOR_META[cKey];
+          const isSearched = cKey === searchedColorKey;
+
+          return `
+            <div class="rounded-xl p-2 border flex flex-col items-center justify-center relative ${
+              isSearched
+                ? `${cMeta.bgActive} ${cMeta.borderActive} ring-1 ring-stone-900/10`
+                : 'bg-stone-50 border-stone-200/80'
+            }">
+              ${isSearched ? `<span class="absolute -top-2 px-1.5 py-0.2 rounded bg-stone-900 text-white text-[9px] font-bold leading-tight">입력</span>` : ''}
+              <div class="flex items-center gap-1 mb-0.5">
+                <span class="w-2 h-2 rounded-xs ${cMeta.dotBg}"></span>
+                <span class="text-[11px] font-bold text-stone-600">${cMeta.short}</span>
+              </div>
+              <span class="font-mono font-extrabold text-sm text-stone-800">
+                ${set[cKey]}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        card.className = 'bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-sm transition-all';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg ${searchedMeta.dotBg} text-white font-mono font-extrabold text-xs flex items-center justify-center">
+                ${item.letter}
+              </span>
+              <span class="text-xs font-bold text-stone-700">검증기 ${item.letter} 세트</span>
+            </div>
+            <span class="text-[11px] font-mono font-semibold text-stone-400">
+              ${searchedMeta.short} ${item.query} 기준
+            </span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2.5 items-stretch">
+            <!-- Primary Focal Point: Green Card Punch-Card Block -->
+            <div class="col-span-5 bg-[#14452F] text-white rounded-2xl p-3 flex flex-col justify-between shadow-xs relative overflow-hidden">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                  <span class="w-2 h-2 rounded-xs bg-emerald-300"></span>
+                  초록색 카드
+                </span>
+                <span class="w-2.5 h-2.5 rounded-xs bg-emerald-950/70 border border-emerald-700/60" aria-hidden="true"></span>
+              </div>
+              <div class="my-1">
+                <span class="font-mono font-extrabold text-2xl sm:text-[26px] tracking-tight leading-none block">
+                  ${set.green}
+                </span>
+              </div>
+              <span class="text-[10px] font-mono text-emerald-200/90 truncate">
+                SET · ${set.green}/${set.purple}/${set.blue}/${set.yellow}
+              </span>
+            </div>
+
+            <!-- Right 3-Column Mini-Grid: Linked Purple · Blue · Yellow Numbers -->
+            <div class="col-span-7 grid grid-cols-3 gap-1.5 items-stretch">
+              ${otherColorCellsHtml}
+            </div>
+          </div>
+        `;
+
+        resultsContainer.appendChild(card);
+      });
+    }
+
+    /**
+     * Copy Results Summary to Clipboard (using document.execCommand for iframe compatibility)
+     */
+    document.getElementById('copyResultsBtn').addEventListener('click', () => {
+      if (!state.lastResults || state.lastResults.length === 0) return;
+
+      const searchedMeta = COLOR_META[state.selectedColor];
+      const lines = [`[튜링머신 테스트카드 조회 - ${searchedMeta.label} 기준]`];
+
+      state.lastResults.forEach((item) => {
+        if (item.status === 'empty') {
+          lines.push(`• 검증기 ${item.letter}: 미입력`);
+        } else if (item.status === 'not_found') {
+          lines.push(`• 검증기 ${item.letter} (${searchedMeta.short} ${item.query}): 일치 없음`);
+        } else {
+          const s = item.match;
+          lines.push(`• 검증기 ${item.letter} (${searchedMeta.short} ${item.query}) → 초록:${s.green} / 보라:${s.purple} / 파랑:${s.blue} / 노랑:${s.yellow}`);
+        }
+      });
+
+      const textArea = document.createElement('textarea');
+      textArea.value = lines.join('\n');
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('검색 결과가 클립보드에 복사되었습니다');
+      } catch (err) {
+        showToast('복사에 실패했습니다');
+      } finally {
+        document.body.removeChild(textArea);
+      }
+    });
+
+    // Navigation Event Listeners
+    document.getElementById('findCardsBtn').addEventListener('click', executeSearch);
+
+    function goBackToSearch() {
+      resultsScreen.classList.add('hidden');
+      searchScreen.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('backToSearchBtn').addEventListener('click', goBackToSearch);
+    document.getElementById('bottomBackBtn').addEventListener('click', goBackToSearch);
+
+    /**
+     * All Cards Reference Modal Logic
+     */
+    const allDataModal = document.getElementById('allDataModal');
+    const allDataList = document.getElementById('allDataList');
+    const modalFilterInput = document.getElementById('modalFilterInput');
+
+    function renderAllDataModal(filterQuery = '') {
+      const q = filterQuery.trim();
+      const filtered = q
+        ? CARD_SETS.filter((s) =>
+            String(s.green).includes(q) ||
+            String(s.purple).includes(q) ||
+            String(s.blue).includes(q) ||
+            String(s.yellow).includes(q)
+          )
+        : CARD_SETS;
+
+      if (filtered.length === 0) {
+        allDataList.innerHTML = `
+          <div class="py-12 text-center text-xs text-stone-400">
+            "${q}" 번호가 포함된 세트가 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      allDataList.innerHTML = filtered.map((s) => {
+        const highlight = (num, baseClass) => {
+          const isMatch = q && String(num).includes(q);
+          return isMatch
+            ? `bg-stone-900 text-white font-extrabold rounded-lg py-1.5`
+            : `${baseClass} font-bold py-1.5`;
+        };
+
+        return `
+          <div class="grid grid-cols-4 gap-2 bg-white px-2 py-1.5 rounded-xl border border-stone-200/80 text-center font-mono text-xs items-center">
+            <span class="${highlight(s.green, 'text-emerald-700 bg-emerald-50/60 rounded-lg')}">${s.green}</span>
+            <span class="${highlight(s.purple, 'text-purple-700')}">${s.purple}</span>
+            <span class="${highlight(s.blue, 'text-blue-700')}">${s.blue}</span>
+            <span class="${highlight(s.yellow, 'text-amber-700')}">${s.yellow}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('openAllDataBtn').addEventListener('click', () => {
+      modalFilterInput.value = '';
+      renderAllDataModal('');
+      allDataModal.classList.remove('hidden');
+    });
+
+    document.getElementById('closeAllDataBtn').addEventListener('click', () => {
+      allDataModal.classList.add('hidden');
+    });
+
+    allDataModal.addEventListener('click', (e) => {
+      if (e.target === allDataModal) {
+        allDataModal.classList.add('hidden');
+      }
+    });
+
+    modalFilterInput.addEventListener('input', (e) => {
+      const cleaned = e.target.value.replace(/\D/g, '').slice(0, 3);
+      e.target.value = cleaned;
+      renderAllDataModal(cleaned);
+    });
+
+    // Initialize Initial UI on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderVerifierInputs();
+    });
+  </script>
+</body>
+</html>
